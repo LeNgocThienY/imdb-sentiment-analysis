@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Data (download with src/data.py or place train.csv / test.csv in data/)
+data/*.csv
+!data/hard_set.csv
+
+# Training outputs
+outputs/*
+!outputs/.gitkeep
+*.pt
+*.pth

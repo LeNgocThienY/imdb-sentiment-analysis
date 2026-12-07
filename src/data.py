@@ -11,7 +11,10 @@ SEED = 42
 def _load_hf() -> tuple[pd.DataFrame, pd.DataFrame]:
     from datasets import load_dataset
 
-    ds = load_dataset("imdb")
+    try:
+        ds = load_dataset("stanfordnlp/imdb")
+    except Exception:  # older `datasets` versions still resolve the short name
+        ds = load_dataset("imdb")
     return ds["train"].to_pandas(), ds["test"].to_pandas()
 
 

@@ -14,7 +14,18 @@ Test set: 25,000 reviews. Hard set: 50 hand-written sentences in `data/hard_set.
 | BiLSTM | TBD | TBD | TBD |
 | DistilBERT (fine-tuned) | TBD | TBD | TBD |
 
-`python src/compare.py` regenerates the table from `outputs/metrics_*.json`.
+`python src/compare.py` regenerates the table from `outputs/metrics_*.json`. `notebooks/kaggle_train.ipynb` trains every model on a Kaggle GPU and packages the metrics.
+
+### Hard-set accuracy by category
+
+| Category | TF-IDF | LSTM | GRU | BiLSTM | DistilBERT |
+|---|---|---|---|---|---|
+| negation (15) | 0.53 | TBD | TBD | TBD | TBD |
+| sarcasm (10) | 0.60 | TBD | TBD | TBD | TBD |
+| contrast (10) | 0.70 | TBD | TBD | TBD | TBD |
+| plain (15) | 1.00 | TBD | TBD | TBD | TBD |
+
+`python src/analyze_errors.py` writes the per-sentence predictions and this table (`outputs/hard_set_by_category.md`).
 
 ### First version vs. this version
 
@@ -42,6 +53,7 @@ python src/train_rnn.py --cell gru              # GRU
 python src/train_rnn.py --cell lstm --bidirectional
 python src/train_bert.py --epochs 2             # DistilBERT, GPU recommended
 python src/compare.py
+python src/analyze_errors.py
 
 python src/predict.py --model tfidf "I can't say that I didn't like it"
 pytest
@@ -59,7 +71,9 @@ src/
   train_bert.py   DistilBERT fine-tuning
   predict.py      single-review inference
   compare.py      results table
-data/hard_set.csv hand-written evaluation sentences
+  analyze_errors.py  per-sentence / per-category hard-set report
+data/hard_set.csv hand-written evaluation sentences (with category)
+notebooks/kaggle_train.ipynb  one-click training on Kaggle
 tests/            preprocessing and model tests
 ```
 

@@ -8,3 +8,4 @@ accelerate
 matplotlib
 seaborn
 pytest
+tabulate

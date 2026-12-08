@@ -25,7 +25,7 @@ OUT = Path(__file__).resolve().parent.parent / "outputs"
 CHECKPOINTS = {"distilbert": "distilbert-base-uncased", "roberta": "roberta-base"}
 
 
-def metrics_fn(p):
+def compute_metrics(p):
     pred = p.predictions.argmax(-1)
     return {"acc": accuracy_score(p.label_ids, pred), "f1": f1_score(p.label_ids, pred)}
 
@@ -65,7 +65,7 @@ def main():
     )
     trainer = Trainer(model=model, args=targs, train_dataset=prep(train),
                       eval_dataset=prep(val), processing_class=tok,
-                      compute_metrics=metrics_fn)
+                      compute_metrics=compute_metrics)
     t0 = time.time()
     trainer.train()
     secs = time.time() - t0

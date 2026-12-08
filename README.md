@@ -1,10 +1,8 @@
 # IMDB Sentiment Analysis
 
-Binary sentiment classification of IMDB movie reviews, comparing a TF-IDF baseline, recurrent networks (LSTM / GRU / bidirectional LSTM) and a fine-tuned DistilBERT, with an error analysis on a hand-written set of hard sentences (negation, sarcasm, contrast).
+Binary sentiment classification of IMDB movie reviews. A TF-IDF baseline, recurrent networks (LSTM, GRU, BiLSTM) and fine-tuned transformers (DistilBERT, RoBERTa) are compared on the 25,000-review test set and on a small hand-written set of difficult sentences (negation, sarcasm, contrast).
 
 ## Results
-
-Test set: 25,000 reviews. Hard set: 50 hand-written sentences in `data/hard_set.csv`. Single run per model, seed 42, Kaggle T4 GPU. DistilBERT was trained with `--max-len 256 --epochs 2 --batch-size 32`; the current defaults of `train_bert.py` are `--max-len 512 --epochs 3 --batch-size 16`, so use the earlier flags to reproduce this table.
 
 | Model | Test acc | Test F1 | Hard-set acc | Train time (s) |
 |---|---|---|---|---|
@@ -12,89 +10,97 @@ Test set: 25,000 reviews. Hard set: 50 hand-written sentences in `data/hard_set.
 | LSTM | 0.8826 | 0.8850 | 0.58 | 128 |
 | GRU | 0.8618 | 0.8661 | 0.60 | 79 |
 | BiLSTM | 0.8594 | 0.8650 | 0.72 | 128 |
-| DistilBERT (fine-tuned, 2 epochs) | 0.9057 | 0.9064 | 0.74 | 538 |
+| DistilBERT | 0.9057 | 0.9064 | 0.74 | 538 |
 
-### Hard-set accuracy by category
+Hard-set accuracy by category (number of sentences in brackets):
 
-| Category (n) | TF-IDF | LSTM | GRU | BiLSTM | DistilBERT |
+| Category | TF-IDF | LSTM | GRU | BiLSTM | DistilBERT |
 |---|---|---|---|---|---|
-| negation (15) | 0.53 | 0.40 | 0.47 | 0.53 | 0.73 |
-| sarcasm (10) | 0.60 | 0.40 | 0.50 | 0.70 | 0.40 |
-| contrast (10) | 0.80 | 0.50 | 0.40 | 0.70 | 0.70 |
-| plain (15) | 1.00 | 0.93 | 0.93 | 0.93 | 1.00 |
+| Negation (15) | 0.53 | 0.40 | 0.47 | 0.53 | 0.73 |
+| Sarcasm (10) | 0.60 | 0.40 | 0.50 | 0.70 | 0.40 |
+| Contrast (10) | 0.80 | 0.50 | 0.40 | 0.70 | 0.70 |
+| Plain (15) | 1.00 | 0.93 | 0.93 | 0.93 | 1.00 |
 
-Raw tables: `results/`. `python src/compare.py` and `python src/analyze_errors.py` regenerate them from a training run.
+Single run per model, seed 42, one T4 GPU. Raw numbers are in `results/`.
 
-### Findings
+### Analysis
 
-- DistilBERT and the TF-IDF baseline are almost tied on the test set (0.9057 vs 0.9033). The difference is within what a single run can resolve.
-- The RNNs are 2-5 points below the baseline. Bidirectional did not help over the unidirectional LSTM.
-- Negation is where DistilBERT separates from the rest (0.73 vs 0.53 for TF-IDF). All models fail on most sarcastic sentences.
-- Plain, unambiguous reviews are almost solved by every model, so the differences come from the hard cases.
-- The hard set is small (10-15 sentences per category), so category numbers move by 7-10 points per sentence and should be read as indicative only.
+- DistilBERT and the TF-IDF baseline are close on the test set (0.9057 and 0.9033); the gap is within the variation of a single run.
+- The recurrent models score 2-5 points below the baseline, and bidirectionality does not help.
+- Negation is where DistilBERT stands out (0.73 against 0.53 for TF-IDF). Every model fails on most sarcastic sentences.
+- The hard set is small, so a single sentence moves a category score by 7-10 points. Category results are indicative only.
 
-### First version vs. this version
+## Approach
 
-The first version (three Colab notebooks, kept in `legacy/`) reached 79.2 % (LSTM), 77.9 % (BiGRU) and 76.8 % (BiLSTM) on the same 25,000-review test set. The rewrite reaches 88.3 % (LSTM), 86.2 % (GRU) and 85.9 % (BiLSTM). Changes made together (no per-change ablation was run, so the gain cannot be attributed to one of them):
+- **Data:** IMDB, 25,000 train and 25,000 test reviews. Duplicates in train and reviews that also appear in test are removed, then train is split 80/20 into train and validation (stratified, seed 42).
+- **Preprocessing:** lowercase, strip HTML, regex word tokenizer. Stopwords are kept so that negation survives.
+- **Baseline:** TF-IDF with unigrams and bigrams and Logistic Regression.
+- **Recurrent models:** embedding, 2-layer LSTM or GRU (optionally bidirectional) over packed sequences, masked max and mean pooling, linear classifier. Adam with learning rate 1e-3, gradient clipping, early stopping on validation loss.
+- **Transformers:** `distilbert-base-uncased` and `roberta-base` fine-tuned with the Hugging Face `Trainer`.
+- **Hard set:** `data/hard_set.csv`, 50 sentences with a category column, evaluated for every model.
 
-| Problem in the first version | Change |
-|---|---|
-| NLTK stopword list removed "not", "no", so negation was lost | Stopwords are kept (`src/preprocess.py`) |
-| Padding at the end and last hidden state used | Packed sequences and masked max/mean pooling (`src/models.py`) |
-| Learning rate 5e-5 barely trained in the first epochs | 1e-3 with gradient clipping, early stopping on validation loss, best checkpoint kept |
-| 123 reviews appeared in both train and test; test loss was never accumulated | Train is de-duplicated and cleaned against test; test loss is computed |
-| Models were not comparable (different pooling; the "GRU" was bidirectional) | One `SentimentRNN` class, cell and direction chosen by flags |
-
-## Limitations
-
-- English reviews only; sentiment is binary.
-- One run per model; no confidence intervals.
-- Hard set of 50 sentences, written by hand; some labels (contrast sentences) are a judgement call.
-- DistilBERT trained for 2 epochs with max length 256; longer reviews are truncated.
-- RNNs use randomly initialised embeddings (no pre-trained vectors).
+Training settings of the reported run: RNNs with maximum length 400; DistilBERT with maximum length 256, 2 epochs, batch size 32 (`python src/train_bert.py --max-len 256 --epochs 2 --batch-size 32`).
 
 ## Usage
 
 ```bash
 pip install -r requirements.txt
-
-# Data: place train.csv and test.csv (columns: text,label) in data/,
-# otherwise the dataset is downloaded from Hugging Face.
-
-python src/baseline.py                          # TF-IDF + LogReg
-python src/train_rnn.py --cell lstm             # LSTM
-python src/train_rnn.py --cell gru              # GRU
-python src/train_rnn.py --cell lstm --bidirectional
-python src/train_bert.py --model distilbert     # DistilBERT, GPU recommended
-python src/train_bert.py --model roberta        # RoBERTa-base
-python src/compare.py
-python src/analyze_errors.py
-
-python src/predict.py --model tfidf "I can't say that I didn't like it"
-pytest
 ```
 
-`notebooks/kaggle_train.ipynb` runs all of the above on a Kaggle GPU.
+Place `train.csv` and `test.csv` (columns `text,label`) in `data/`; otherwise the dataset is downloaded from Hugging Face.
 
-## Structure
+```bash
+python src/baseline.py
+python src/train_rnn.py --cell lstm
+python src/train_rnn.py --cell gru
+python src/train_rnn.py --cell lstm --bidirectional
+python src/train_bert.py --model distilbert
+python src/train_bert.py --model roberta
+python src/compare.py
+python src/analyze_errors.py
+```
+
+Predict a single review with a trained model:
+
+```bash
+python src/predict.py --model tfidf "I can't say that I didn't like it"
+```
+
+Tests and lint:
+
+```bash
+pytest
+ruff check src tests
+```
+
+`notebooks/kaggle_train.ipynb` runs the full pipeline on a Kaggle GPU.
+
+## Project structure
 
 ```
 src/
   preprocess.py      tokenizer shared by training and inference
-  data.py            loading, de-duplication, train/val split (seed 42)
+  data.py            loading, de-duplication, train/validation split
   baseline.py        TF-IDF + Logistic Regression
-  models.py          SentimentRNN (LSTM/GRU, uni/bidirectional)
+  models.py          SentimentRNN (LSTM or GRU, optionally bidirectional)
   train_rnn.py       RNN training and evaluation
-  train_bert.py      DistilBERT fine-tuning
+  train_bert.py      transformer fine-tuning
   predict.py         single-review inference
   compare.py         results table
-  analyze_errors.py  per-sentence / per-category hard-set report
-legacy/               original Colab notebooks
-data/hard_set.csv    hand-written evaluation sentences (with category)
-notebooks/kaggle_train.ipynb  training on Kaggle
-results/             metrics from the reported run
+  analyze_errors.py  hard-set report per sentence and category
+data/hard_set.csv    hand-written evaluation sentences
+notebooks/           Kaggle training notebook
+results/             metrics of the reported run
 tests/               preprocessing and model tests
 ```
+
+## Limitations
+
+- English reviews and binary labels only.
+- One run per model, no confidence intervals.
+- The hard set has 50 hand-written sentences, and some labels (contrast sentences) are a judgement call.
+- Reviews longer than the maximum length are truncated.
+- Recurrent models use randomly initialised embeddings.
 
 ## License
 

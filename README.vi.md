@@ -1,69 +1,106 @@
 # Phân loại cảm xúc review phim IMDB
 
-Phân loại nhị phân cảm xúc (tích cực / tiêu cực) của review phim IMDB. So sánh baseline TF-IDF, mạng hồi quy (LSTM / GRU / BiLSTM) và DistilBERT fine-tune, kèm phân tích lỗi trên bộ câu khó tự viết (phủ định, mỉa mai, đối lập).
+Phân loại nhị phân cảm xúc review phim IMDB. So sánh baseline TF-IDF, mạng hồi quy (LSTM, GRU, BiLSTM) và các Transformer fine-tune (DistilBERT, RoBERTa) trên tập test 25.000 review và trên một bộ câu khó tự viết (phủ định, mỉa mai, đối lập).
 
 ## Kết quả
 
-Tập test: 25.000 review. Bộ câu khó: 50 câu viết tay trong `data/hard_set.csv`. Mỗi mô hình chạy một lần, seed 42, GPU T4 trên Kaggle. DistilBERT được train với `--max-len 256 --epochs 2 --batch-size 32`; mặc định hiện tại của `train_bert.py` là `--max-len 512 --epochs 3 --batch-size 16`, nên dùng cấu hình cũ để tái tạo bảng này.
-
-| Mô hình | Acc test | F1 test | Acc bộ câu khó | Thời gian train (s) |
+| Mô hình | Acc test | F1 test | Acc câu khó | Thời gian train (s) |
 |---|---|---|---|---|
 | TF-IDF (1-2 gram) + Logistic Regression | 0,9033 | 0,9037 | 0,74 | 17 |
 | LSTM | 0,8826 | 0,8850 | 0,58 | 128 |
 | GRU | 0,8618 | 0,8661 | 0,60 | 79 |
 | BiLSTM | 0,8594 | 0,8650 | 0,72 | 128 |
-| DistilBERT (fine-tune, 2 epoch) | 0,9057 | 0,9064 | 0,74 | 538 |
+| DistilBERT | 0,9057 | 0,9064 | 0,74 | 538 |
 
-### Độ chính xác trên bộ câu khó theo nhóm
+Độ chính xác trên bộ câu khó theo nhóm (số câu trong ngoặc):
 
-| Nhóm (n) | TF-IDF | LSTM | GRU | BiLSTM | DistilBERT |
+| Nhóm | TF-IDF | LSTM | GRU | BiLSTM | DistilBERT |
 |---|---|---|---|---|---|
-| phủ định (15) | 0,53 | 0,40 | 0,47 | 0,53 | 0,73 |
-| mỉa mai (10) | 0,60 | 0,40 | 0,50 | 0,70 | 0,40 |
-| đối lập (10) | 0,80 | 0,50 | 0,40 | 0,70 | 0,70 |
-| thường (15) | 1,00 | 0,93 | 0,93 | 0,93 | 1,00 |
+| Phủ định (15) | 0,53 | 0,40 | 0,47 | 0,53 | 0,73 |
+| Mỉa mai (10) | 0,60 | 0,40 | 0,50 | 0,70 | 0,40 |
+| Đối lập (10) | 0,80 | 0,50 | 0,40 | 0,70 | 0,70 |
+| Thường (15) | 1,00 | 0,93 | 0,93 | 0,93 | 1,00 |
 
-### Nhận xét
+Mỗi mô hình chạy một lần, seed 42, một GPU T4. Số liệu gốc nằm trong `results/`.
 
-- DistilBERT và baseline TF-IDF gần như ngang nhau trên tập test (0,9057 so với 0,9033), chênh lệch nằm trong sai số của một lần chạy.
-- Các mô hình RNN thấp hơn baseline 2-5 điểm. Hai chiều không tốt hơn LSTM một chiều.
-- Phủ định là nhóm DistilBERT tách biệt rõ (0,73 so với 0,53 của TF-IDF). Mọi mô hình đều sai phần lớn câu mỉa mai.
-- Bộ câu khó nhỏ (10-15 câu mỗi nhóm), mỗi câu lệch 7-10 điểm, nên số theo nhóm chỉ mang tính tham khảo.
+### Phân tích
 
-### Bản đầu tiên và bản hiện tại
+- DistilBERT và baseline TF-IDF gần nhau trên tập test (0,9057 và 0,9033), chênh lệch nằm trong biến động của một lần chạy.
+- Các mô hình hồi quy thấp hơn baseline 2-5 điểm, và hai chiều không cải thiện kết quả.
+- Phủ định là nhóm DistilBERT nổi bật (0,73 so với 0,53 của TF-IDF). Mọi mô hình đều sai phần lớn câu mỉa mai.
+- Bộ câu khó nhỏ nên một câu làm lệch điểm nhóm 7-10 điểm. Kết quả theo nhóm chỉ mang tính tham khảo.
 
-Bản đầu (3 notebook Colab, lưu trong `legacy/`) đạt 79,2 % (LSTM), 77,9 % (BiGRU), 76,8 % (BiLSTM) trên cùng tập test 25.000 review. Bản viết lại đạt 88,3 % (LSTM), 86,2 % (GRU), 85,9 % (BiLSTM). Các thay đổi được làm đồng thời nên không tách được đóng góp của từng thay đổi:
+## Phương pháp
 
-- Giữ lại từ phủ định thay vì lọc stopword của NLTK.
-- Dùng packed sequence và pooling có mask thay vì lấy hidden state cuối sau padding.
-- Learning rate 1e-3 với gradient clipping, early stopping, lưu checkpoint tốt nhất (bản đầu dùng 5e-5).
-- Loại review trùng trong train và trùng với test (123 review), tính test loss đúng.
-- Một lớp `SentimentRNN` dùng chung cho mọi biến thể để so sánh công bằng.
+- **Dữ liệu:** IMDB, 25.000 review train và 25.000 review test. Loại review trùng trong train và review xuất hiện cả trong test, sau đó chia train thành train và validation theo tỉ lệ 80/20 (phân tầng, seed 42).
+- **Tiền xử lý:** chữ thường, bỏ HTML, tách từ bằng regex. Giữ stopword để không mất phủ định.
+- **Baseline:** TF-IDF unigram và bigram với Logistic Regression.
+- **Mô hình hồi quy:** embedding, LSTM hoặc GRU 2 lớp (có thể hai chiều) trên chuỗi đã đóng gói, pooling max và mean có mask, lớp tuyến tính. Adam, learning rate 1e-3, gradient clipping, early stopping theo validation loss.
+- **Transformer:** `distilbert-base-uncased` và `roberta-base`, fine-tune bằng `Trainer` của Hugging Face.
+- **Bộ câu khó:** `data/hard_set.csv`, 50 câu có cột nhóm, đánh giá cho mọi mô hình.
 
-## Hạn chế
-
-- Chỉ review tiếng Anh, phân loại nhị phân.
-- Mỗi mô hình chạy một lần, không có khoảng tin cậy.
-- Bộ câu khó 50 câu viết tay, một số nhãn (nhóm đối lập) mang tính đánh giá chủ quan.
-- DistilBERT train 2 epoch, độ dài tối đa 256 nên review dài bị cắt.
-- Embedding của RNN khởi tạo ngẫu nhiên.
+Cấu hình của lần chạy đã báo cáo: RNN độ dài tối đa 400; DistilBERT độ dài tối đa 256, 2 epoch, batch 32 (`python src/train_bert.py --max-len 256 --epochs 2 --batch-size 32`).
 
 ## Cách chạy
 
 ```bash
 pip install -r requirements.txt
+```
+
+Đặt `train.csv` và `test.csv` (cột `text,label`) vào `data/`, nếu không có thì dữ liệu được tải từ Hugging Face.
+
+```bash
 python src/baseline.py
 python src/train_rnn.py --cell lstm
 python src/train_rnn.py --cell gru
 python src/train_rnn.py --cell lstm --bidirectional
-python src/train_bert.py --model distilbert   # nên dùng GPU
+python src/train_bert.py --model distilbert
 python src/train_bert.py --model roberta
 python src/compare.py
 python src/analyze_errors.py
-pytest
 ```
 
-Dữ liệu: đặt `train.csv` và `test.csv` (cột `text,label`) vào `data/`, nếu không có thì tự tải từ Hugging Face. `notebooks/kaggle_train.ipynb` chạy toàn bộ trên Kaggle.
+Dự đoán một review bằng mô hình đã train:
+
+```bash
+python src/predict.py --model tfidf "I can't say that I didn't like it"
+```
+
+Test và lint:
+
+```bash
+pytest
+ruff check src tests
+```
+
+`notebooks/kaggle_train.ipynb` chạy toàn bộ quy trình trên GPU của Kaggle.
+
+## Cấu trúc dự án
+
+```
+src/
+  preprocess.py      tách từ, dùng chung cho train và dự đoán
+  data.py            đọc dữ liệu, loại trùng, chia train/validation
+  baseline.py        TF-IDF + Logistic Regression
+  models.py          SentimentRNN (LSTM hoặc GRU, có thể hai chiều)
+  train_rnn.py       huấn luyện và đánh giá RNN
+  train_bert.py      fine-tune Transformer
+  predict.py         dự đoán một review
+  compare.py         bảng kết quả
+  analyze_errors.py  báo cáo bộ câu khó theo câu và theo nhóm
+data/hard_set.csv    các câu đánh giá tự viết
+notebooks/           notebook huấn luyện trên Kaggle
+results/             số liệu của lần chạy đã báo cáo
+tests/               test tiền xử lý và mô hình
+```
+
+## Hạn chế
+
+- Chỉ review tiếng Anh và nhãn nhị phân.
+- Mỗi mô hình chạy một lần, không có khoảng tin cậy.
+- Bộ câu khó gồm 50 câu viết tay, một số nhãn (nhóm đối lập) mang tính đánh giá chủ quan.
+- Review dài hơn độ dài tối đa bị cắt.
+- Embedding của mô hình hồi quy khởi tạo ngẫu nhiên.
 
 ## Giấy phép
 

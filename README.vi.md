@@ -6,13 +6,13 @@
 
 [English](README.md) | Tiếng Việt
 
-Phân loại nhị phân cảm xúc review phim IMDB. Dự án là một bài đánh giá: baseline TF-IDF, ba mạng hồi quy (LSTM, GRU, BiLSTM) và hai Transformer fine-tune (DistilBERT, RoBERTa) được so sánh theo cùng một quy trình, trên tập test 25.000 review và trên một bộ câu khó tự viết (phủ định, mỉa mai, đối lập), kèm theo đánh giá mỗi mức tăng độ chính xác tốn bao nhiêu thời gian huấn luyện.
+Dự án phân loại review phim IMDB thành tích cực hoặc tiêu cực. Dự án so sánh baseline TF-IDF, ba mạng hồi quy và hai Transformer fine-tune trên tập test 25.000 review và trên 50 câu khó tự viết, đồng thời đo mỗi mức tăng độ chính xác tốn bao nhiêu thời gian huấn luyện.
 
 ## Phát hiện chính
 
-- **RoBERTa là mô hình tốt nhất: 95,4 % accuracy trên tập test và 88 % trên bộ câu khó**, so với 90,3 % và 74 % của TF-IDF.
-- **Baseline TF-IDF rất khó vượt bằng cách rẻ.** Nó tốt hơn cả ba mạng hồi quy (85,9-88,3 %) và chỉ train 17 giây. DistilBERT hơn 2,5 điểm với thời gian train gấp khoảng 108 lần, RoBERTa hơn 5,1 điểm với gấp khoảng 214 lần.
-- **Phủ định là nơi Transformer tách biệt hẳn**: RoBERTa 0,93 so với 0,53 của TF-IDF trên nhóm câu phủ định. Chưa mô hình nào giải được câu mỉa mai.
+- **Mô hình tốt nhất:** RoBERTa đạt 95,4 % accuracy trên tập test và 88 % trên bộ câu khó. TF-IDF đạt 90,3 % và 74 %.
+- **Baseline mạnh:** TF-IDF tốt hơn cả ba mạng hồi quy (85,9-88,3 %) và chỉ train 17 giây. DistilBERT hơn 2,5 điểm với thời gian train gấp khoảng 108 lần, RoBERTa hơn 5,1 điểm với gấp khoảng 214 lần.
+- **Phủ định:** Ở nhóm này Transformer tách hẳn các mô hình còn lại. RoBERTa đạt 0,93, TF-IDF đạt 0,53. Chưa mô hình nào giải được câu mỉa mai.
 
 ![Độ chính xác trên tập test và bộ câu khó của từng mô hình](.github/assets/results_vi.png)
 
@@ -31,29 +31,30 @@ Phân loại nhị phân cảm xúc review phim IMDB. Dự án là một bài đ
 
 | Mục | Chi tiết |
 |---|---|
-| Bài toán | Phân loại một review phim là tiêu cực hoặc tích cực |
-| Dữ liệu | IMDB: 25.000 review train và 25.000 review test, cân bằng |
-| Làm sạch | Loại review trùng trong train và review train xuất hiện cả trong test, sau đó chia train thành train và validation 80/20 (phân tầng, seed 42) |
-| Chỉ số | Accuracy (các lớp cân bằng); báo cáo kèm F1 |
-| Mô hình | TF-IDF (1-2 gram) + Logistic Regression; LSTM, GRU, BiLSTM (2 lớp, độ dài tối đa 400); `distilbert-base-uncased` và `roberta-base` (độ dài tối đa 512, 3 epoch, batch 16, learning rate 2e-5) |
-| Lần chạy | Mỗi mô hình một lần, seed 42, một GPU T4 |
-| Bộ câu khó | `data/hard_set.csv`: 50 câu viết tay: phủ định (15), mỉa mai (10), đối lập (10), câu thường (15) |
-| Xử lý văn bản | Chữ thường, bỏ HTML, tách từ bằng regex; giữ stopword để không mất phủ định |
+| Bài toán | Phân loại một review phim là tiêu cực hoặc tích cực. |
+| Dữ liệu | IMDB gồm 25.000 review train và 25.000 review test, cân bằng giữa hai lớp. |
+| Làm sạch | Bỏ review train trùng lặp, và review train cũng xuất hiện trong tập test. Phần còn lại chia 80/20 thành train và validation. |
+| Chỉ số | Accuracy, vì các lớp cân bằng. Báo cáo kèm F1. |
+| Mô hình | TF-IDF với Logistic Regression, ba mạng hồi quy (LSTM, GRU, BiLSTM), DistilBERT và RoBERTa. |
+| Huấn luyện | Transformer dùng độ dài tối đa 512, 3 epoch, batch 16 và learning rate 2e-5. Mạng hồi quy có 2 lớp và độ dài tối đa 400. |
+| Lần chạy | Mỗi mô hình chạy một lần với seed 42 trên một GPU T4. |
+| Bộ câu khó | 50 câu viết tay trong `data/hard_set.csv`, gồm 15 câu phủ định, 10 câu mỉa mai, 10 câu đối lập và 15 câu thường. |
+| Xử lý văn bản | Chuyển chữ thường và bỏ HTML. Giữ stopword để từ phủ định đến được mô hình. |
 
 ## Kết quả
 
 | Mô hình | Acc test | F1 test | Acc câu khó | Thời gian train (s) |
 |---|---|---|---|---|
-| TF-IDF (1-2 gram) + Logistic Regression | 0,9033 | 0,9037 | 0,74 | 17 |
+| TF-IDF + Logistic Regression | 0,9033 | 0,9037 | 0,74 | 17 |
 | LSTM | 0,8826 | 0,8850 | 0,58 | 124 |
 | GRU | 0,8618 | 0,8661 | 0,60 | 79 |
 | BiLSTM | 0,8594 | 0,8650 | 0,72 | 130 |
 | DistilBERT | 0,9282 | 0,9286 | 0,76 | 1841 |
-| **RoBERTa** | **0,9539** | **0,9541** | **0,88** | 3641 |
+| RoBERTa | 0,9539 | 0,9541 | 0,88 | 3641 |
 
-- Các Transformer dẫn đầu trên tập test: RoBERTa hơn TF-IDF 5,1 điểm, DistilBERT hơn 2,5 điểm.
-- Các mô hình hồi quy thấp hơn baseline 2-5 điểm. Hai chiều không cải thiện kết quả trên tập test (BiLSTM 0,859, LSTM 0,883), dù BiLSTM cao hơn trên bộ câu khó (0,72 so với 0,58).
-- Mỗi mô hình chỉ chạy một lần, nên chênh lệch một hai điểm không nên đọc quá sâu.
+- **Transformer:** Trên tập test, RoBERTa hơn TF-IDF 5,1 điểm và DistilBERT hơn 2,5 điểm.
+- **Mạng hồi quy:** Thấp hơn baseline 2-5 điểm. Hai chiều không cải thiện trên tập test (BiLSTM 0,859, LSTM 0,883), dù BiLSTM cao hơn trên bộ câu khó (0,72 so với 0,58).
+- **Một lần chạy:** Mỗi mô hình chạy một lần, nên chênh lệch một hai điểm chưa đáng tin.
 
 Số liệu gốc nằm trong `results/`.
 
@@ -61,10 +62,10 @@ Số liệu gốc nằm trong `results/`.
 
 ![Độ chính xác của từng mô hình trên bộ câu khó, theo nhóm](.github/assets/hard_set_vi.png)
 
-- Phủ định là nhóm các Transformer tách biệt rõ: RoBERTa 0,93 và DistilBERT 0,80 so với 0,53 của TF-IDF.
-- Mỉa mai khó với mọi mô hình (cao nhất 0,70, BiLSTM). DistilBERT thấp nhất với 0,30, thấp hơn cả baseline.
-- Câu thường gần như mô hình nào cũng làm đúng, nên khác biệt đến từ các nhóm khó.
-- Mỗi nhóm chỉ có 10-15 câu, một câu làm lệch điểm 7-10 điểm, nên kết quả theo nhóm chỉ mang tính tham khảo.
+- **Phủ định:** RoBERTa đạt 0,93 và DistilBERT 0,80, so với 0,53 của TF-IDF.
+- **Mỉa mai:** Mô hình nào cũng gặp khó. BiLSTM tốt nhất với 0,70, DistilBERT thấp nhất với 0,30, thấp hơn cả baseline.
+- **Câu thường:** Gần như mô hình nào cũng làm đúng, nên khác biệt đến từ các nhóm khó.
+- **Cỡ mẫu:** Mỗi nhóm có 10-15 câu, nên một câu làm lệch điểm 7-10 điểm.
 
 Ví dụ từ `results/hard_set_predictions.csv`:
 
@@ -80,7 +81,7 @@ Ví dụ từ `results/hard_set_predictions.csv`:
 
 ![Độ chính xác trên tập test so với thời gian huấn luyện](.github/assets/cost_vi.png)
 
-TF-IDF nằm xa về bên trái: train trong vài giây trên CPU mà vẫn chính xác hơn mọi mô hình hồi quy. Chỉ các Transformer là tốt hơn rõ rệt, nhưng cần 30 đến 60 phút trên GPU T4. Chọn mô hình nào phụ thuộc vào việc 2,5 đến 5 điểm cuối cùng đáng giá bao nhiêu.
+TF-IDF train trong vài giây trên CPU và tốt hơn mọi mạng hồi quy. Chỉ các Transformer chính xác hơn rõ rệt, nhưng cần 30 đến 60 phút trên GPU T4. Hãy chọn theo việc 2,5 đến 5 điểm cuối cùng đáng giá bao nhiêu với bạn.
 
 ## Cấu trúc repo
 
@@ -109,13 +110,13 @@ requirements.txt     thư viện (requirements-dev.txt: test và lint)
 
 ## Cách chạy
 
-Cài thư viện trước:
+Cài thư viện:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Đặt `train.csv` và `test.csv` (cột `text,label`) vào `data/`, nếu không có thì IMDB được tải từ Hugging Face.
+Đặt `train.csv` và `test.csv` (cột `text,label`) vào `data/`, hoặc để script tự tải IMDB từ Hugging Face.
 
 | Phần | Lệnh |
 |---|---|
@@ -132,11 +133,11 @@ pip install -r requirements.txt
 
 ## Hạn chế
 
-- Chỉ review tiếng Anh và nhãn nhị phân.
-- Mỗi mô hình chạy một lần, không có khoảng tin cậy.
-- Bộ câu khó gồm 50 câu viết tay, một số nhãn (nhóm đối lập) mang tính đánh giá chủ quan.
-- Review dài hơn độ dài tối đa bị cắt.
-- Embedding của mô hình hồi quy khởi tạo ngẫu nhiên.
+- **Ngôn ngữ và nhãn:** Chỉ review tiếng Anh và nhãn nhị phân.
+- **Một lần chạy:** Mỗi mô hình chạy một lần, nên không có khoảng tin cậy.
+- **Bộ câu khó:** Gồm 50 câu viết tay, một số nhãn (câu đối lập) mang tính đánh giá chủ quan.
+- **Cắt văn bản:** Review dài hơn độ dài tối đa bị cắt.
+- **Embedding:** Mạng hồi quy dùng embedding khởi tạo ngẫu nhiên.
 
 ## Tài liệu tham khảo
 

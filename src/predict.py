@@ -1,63 +1,79 @@
-"""Predict sentiment of one review with any trained model.
+"""Predict the sentiment of a review with any trained model.
 
-    python src/predict.py --model tfidf "I did not hate it"
+    python src/predict.py --model tfidf "I can't say that I didn't like it"
     python src/predict.py --model bilstm "..."
-    python src/predict.py --model distilbert "..."   # or roberta
+    python src/predict.py --model roberta "..."
 """
 import argparse
-from pathlib import Path
+from collections.abc import Callable
 
-OUT = Path(__file__).resolve().parent.parent / "outputs"
+from config import OUT, TRANSFORMERS
 
-
-def predict_tfidf(text):
-    import joblib
-
-    return float(joblib.load(OUT / "tfidf_logreg.joblib").predict_proba([text])[0, 1])
+RNN_MODELS = ["lstm", "gru", "bilstm", "bigru"]
+MODELS = ["tfidf", *RNN_MODELS, *TRANSFORMERS]
 
 
-def predict_rnn(text, name):
+def artifact_path(name: str):
+    """File or folder written by the training script of ``name``."""
+    if name == "tfidf":
+        return OUT / "tfidf_logreg.joblib"
+    if name in TRANSFORMERS:
+        return OUT / f"{name}_final"
+    return OUT / f"{name}.pt"
+
+
+def load_predictor(name: str) -> Callable[[str], float]:
+    """Load a trained model and return a function text -> P(positive)."""
+    if name == "tfidf":
+        import joblib
+
+        pipeline = joblib.load(artifact_path(name))
+        return lambda text: float(pipeline.predict_proba([text])[0, 1])
+
+    if name in TRANSFORMERS:
+        import torch
+        from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
+        tokenizer = AutoTokenizer.from_pretrained(artifact_path(name))
+        model = AutoModelForSequenceClassification.from_pretrained(artifact_path(name)).eval()
+
+        def predict_transformer(text: str) -> float:
+            inputs = tokenizer(text, return_tensors="pt", truncation=True,
+                               max_length=tokenizer.model_max_length)
+            with torch.no_grad():
+                return float(model(**inputs).logits.softmax(-1)[0, 1])
+
+        return predict_transformer
+
     import torch
 
     from models import SentimentRNN
-    from train_rnn import encode
+    from rnn_data import encode
 
-    ck = torch.load(OUT / f"{name}.pt")
-    a = ck["args"]
-    model = SentimentRNN(len(ck["vocab"]), a["cell"], a["bidirectional"])
-    model.load_state_dict(ck["state"])
+    checkpoint = torch.load(artifact_path(name))
+    args = checkpoint["args"]
+    vocab = checkpoint["vocab"]
+    model = SentimentRNN(len(vocab), args["cell"], args["bidirectional"])
+    model.load_state_dict(checkpoint["state"])
     model.eval()
-    ids = encode(text, ck["vocab"], a["max_len"])
-    with torch.no_grad():
-        logit = model(torch.tensor([ids]), torch.tensor([len(ids)]))
-    return float(torch.sigmoid(logit))
+
+    def predict_rnn(text: str) -> float:
+        ids = encode(text, vocab, args["max_len"])
+        with torch.no_grad():
+            logit = model(torch.tensor([ids]), torch.tensor([len(ids)]))
+        return float(torch.sigmoid(logit))
+
+    return predict_rnn
 
 
-def predict_bert(text, name="distilbert"):
-    import torch
-    from transformers import AutoModelForSequenceClassification, AutoTokenizer
-
-    path = OUT / f"{name}_final"
-    tok = AutoTokenizer.from_pretrained(path)
-    model = AutoModelForSequenceClassification.from_pretrained(path).eval()
-    with torch.no_grad():
-        logits = model(**tok(text, return_tensors="pt", truncation=True, max_length=256)).logits
-    return float(logits.softmax(-1)[0, 1])
-
-
-def main():
-    ap = argparse.ArgumentParser()
-    models = ["tfidf", "lstm", "gru", "bilstm", "bigru", "distilbert", "roberta"]
-    ap.add_argument("--model", choices=models, default="tfidf")
-    ap.add_argument("text")
-    a = ap.parse_args()
-    if a.model == "tfidf":
-        p = predict_tfidf(a.text)
-    elif a.model in ("distilbert", "roberta"):
-        p = predict_bert(a.text, a.model)
-    else:
-        p = predict_rnn(a.text, a.model)
-    print(f"P(positive) = {p:.3f} -> {'positive' if p >= 0.5 else 'negative'}")
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model", choices=MODELS, default="tfidf")
+    parser.add_argument("text")
+    args = parser.parse_args()
+    probability = load_predictor(args.model)(args.text)
+    label = "positive" if probability >= 0.5 else "negative"
+    print(f"P(positive) = {probability:.3f} -> {label}")
 
 
 if __name__ == "__main__":

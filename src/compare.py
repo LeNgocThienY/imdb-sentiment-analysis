@@ -1,28 +1,29 @@
-"""Collect outputs/metrics_*.json into a markdown table (results.md)."""
+"""Collect ``outputs/metrics_*.json`` into a markdown table (``outputs/results.md``)."""
 import json
-from pathlib import Path
 
-OUT = Path(__file__).resolve().parent.parent / "outputs"
+from config import OUT
+
 ORDER = ["tfidf_logreg", "lstm", "gru", "bilstm", "bigru", "distilbert", "roberta"]
 
 
-def main():
+def main() -> None:
     rows = {}
-    for f in OUT.glob("metrics_*.json"):
-        d = json.loads(f.read_text())
-        rows[d["model"]] = d
+    for path in OUT.glob("metrics_*.json"):
+        metrics = json.loads(path.read_text())
+        rows[metrics["model"]] = metrics
+
     lines = [
         "| Model | Test acc | Test F1 | Hard-set acc | Train time (s) |",
         "|---|---|---|---|---|",
     ]
-    for m in ORDER:
-        if m in rows:
-            d = rows[m]
-            lines.append(f"| {m} | {d['test_acc']:.4f} | {d['test_f1']:.4f} | "
-                         f"{d['hard_acc']:.2f} | {d['train_seconds']} |")
-    text = "\n".join(lines)
-    print(text)
-    (OUT / "results.md").write_text(text + "\n")
+    for name in ORDER:
+        if name in rows:
+            m = rows[name]
+            lines.append(f"| {name} | {m['test_acc']:.4f} | {m['test_f1']:.4f} | "
+                         f"{m['hard_acc']:.2f} | {m['train_seconds']} |")
+    table = "\n".join(lines)
+    print(table)
+    (OUT / "results.md").write_text(table + "\n")
 
 
 if __name__ == "__main__":

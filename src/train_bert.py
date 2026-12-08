@@ -6,7 +6,6 @@
 import argparse
 import json
 import time
-from pathlib import Path
 
 import torch
 from datasets import Dataset
@@ -19,10 +18,8 @@ from transformers import (
     set_seed,
 )
 
-from data import SEED, load_hard_set, load_splits
-
-OUT = Path(__file__).resolve().parent.parent / "outputs"
-CHECKPOINTS = {"distilbert": "distilbert-base-uncased", "roberta": "roberta-base"}
+from config import OUT, SEED, TRANSFORMERS
+from data import load_hard_set, load_splits
 
 
 def compute_metrics(p):
@@ -32,7 +29,7 @@ def compute_metrics(p):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", choices=list(CHECKPOINTS), default="distilbert")
+    ap.add_argument("--model", choices=list(TRANSFORMERS), default="distilbert")
     ap.add_argument("--epochs", type=int, default=3)
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--batch-size", type=int, default=16)
@@ -47,7 +44,7 @@ def main():
     if args.limit:
         train, val, test = train[: args.limit], val[: args.limit // 4], test[: args.limit // 4]
     name = args.model
-    ckpt = CHECKPOINTS[name]
+    ckpt = TRANSFORMERS[name]
     tok = AutoTokenizer.from_pretrained(ckpt)
 
     def prep(df):

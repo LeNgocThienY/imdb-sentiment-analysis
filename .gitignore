@@ -4,7 +4,7 @@ __pycache__/
 .ipynb_checkpoints/
 .pytest_cache/
 
-# Data (download with src/data.py or place train.csv / test.csv in data/)
+# Data (place train.csv and test.csv here, otherwise IMDB is downloaded)
 data/*.csv
 !data/hard_set.csv
 

@@ -102,6 +102,9 @@ data/hard_set.csv    hand-written evaluation sentences
 notebooks/           Kaggle training notebook
 results/             metrics of the reported run
 tests/               unit tests
+.github/             CI workflow and README figures
+pyproject.toml       pytest and ruff settings
+requirements.txt     dependencies (requirements-dev.txt: tests and lint)
 ```
 
 ## How to run
@@ -125,7 +128,7 @@ Place `train.csv` and `test.csv` (columns `text,label`) in `data/`; otherwise IM
 | Predict a review | `python src/predict.py --model roberta "I can't say that I didn't like it"` |
 | Full pipeline on a Kaggle GPU | `notebooks/kaggle_train.ipynb` |
 | Redraw the figures | `pip install matplotlib`, then `python scripts/make_figures.py` |
-| Tests and lint | `pip install -r requirements-dev.txt`, then `pytest` and `ruff check src tests` |
+| Tests and lint | `pip install -r requirements-dev.txt`, then `pytest` and `ruff check src tests scripts` |
 
 ## Limitations
 

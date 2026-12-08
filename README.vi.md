@@ -102,6 +102,9 @@ data/hard_set.csv    các câu đánh giá tự viết
 notebooks/           notebook huấn luyện trên Kaggle
 results/             số liệu của lần chạy đã báo cáo
 tests/               unit test
+.github/             CI và biểu đồ cho README
+pyproject.toml       cấu hình pytest và ruff
+requirements.txt     thư viện (requirements-dev.txt: test và lint)
 ```
 
 ## Cách chạy
@@ -125,7 +128,7 @@ pip install -r requirements.txt
 | Dự đoán một review | `python src/predict.py --model roberta "I can't say that I didn't like it"` |
 | Toàn bộ quy trình trên GPU Kaggle | `notebooks/kaggle_train.ipynb` |
 | Vẽ lại biểu đồ | `pip install matplotlib`, sau đó `python scripts/make_figures.py` |
-| Test và lint | `pip install -r requirements-dev.txt`, sau đó `pytest` và `ruff check src tests` |
+| Test và lint | `pip install -r requirements-dev.txt`, sau đó `pytest` và `ruff check src tests scripts` |
 
 ## Hạn chế
 

@@ -1,0 +1,8 @@
+{
+  "model": "roberta",
+  "seed": 42,
+  "test_acc": 0.95388,
+  "test_f1": 0.9541240600007957,
+  "hard_acc": 0.88,
+  "train_seconds": 3641.1
+}

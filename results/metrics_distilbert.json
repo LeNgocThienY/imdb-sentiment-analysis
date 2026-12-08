@@ -1,0 +1,8 @@
+{
+  "model": "distilbert",
+  "seed": 42,
+  "test_acc": 0.92816,
+  "test_f1": 0.9285827898838874,
+  "hard_acc": 0.76,
+  "train_seconds": 1841.3
+}

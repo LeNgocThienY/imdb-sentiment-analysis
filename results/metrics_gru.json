@@ -1,0 +1,8 @@
+{
+  "model": "gru",
+  "test_loss": 0.3259669512605667,
+  "test_acc": 0.86184,
+  "test_f1": 0.8660928898193379,
+  "hard_acc": 0.6,
+  "train_seconds": 79.1
+}

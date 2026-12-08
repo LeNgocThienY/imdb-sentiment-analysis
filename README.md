@@ -10,24 +10,25 @@ Binary sentiment classification of IMDB movie reviews. A TF-IDF baseline, recurr
 | LSTM | 0.8826 | 0.8850 | 0.58 | 128 |
 | GRU | 0.8618 | 0.8661 | 0.60 | 79 |
 | BiLSTM | 0.8594 | 0.8650 | 0.72 | 128 |
-| DistilBERT | 0.9057 | 0.9064 | 0.74 | 538 |
+| DistilBERT | 0.9282 | 0.9286 | 0.76 | 1841 |
+| RoBERTa | **0.9539** | **0.9541** | **0.88** | 3641 |
 
 Hard-set accuracy by category (number of sentences in brackets):
 
-| Category | TF-IDF | LSTM | GRU | BiLSTM | DistilBERT |
-|---|---|---|---|---|---|
-| Negation (15) | 0.53 | 0.40 | 0.47 | 0.53 | 0.73 |
-| Sarcasm (10) | 0.60 | 0.40 | 0.50 | 0.70 | 0.40 |
-| Contrast (10) | 0.80 | 0.50 | 0.40 | 0.70 | 0.70 |
-| Plain (15) | 1.00 | 0.93 | 0.93 | 0.93 | 1.00 |
+| Category | TF-IDF | LSTM | GRU | BiLSTM | DistilBERT | RoBERTa |
+|---|---|---|---|---|---|---|
+| Negation (15) | 0.53 | 0.40 | 0.47 | 0.53 | 0.80 | 0.93 |
+| Sarcasm (10) | 0.60 | 0.40 | 0.50 | 0.70 | 0.30 | 0.60 |
+| Contrast (10) | 0.80 | 0.50 | 0.40 | 0.70 | 0.80 | 0.90 |
+| Plain (15) | 1.00 | 0.93 | 0.93 | 0.93 | 1.00 | 1.00 |
 
 Single run per model, seed 42, one T4 GPU. Raw numbers are in `results/`.
 
 ### Analysis
 
-- DistilBERT and the TF-IDF baseline are close on the test set (0.9057 and 0.9033); the gap is within the variation of a single run.
+- The fine-tuned transformers are clearly ahead on the test set: RoBERTa reaches 0.9539 and DistilBERT 0.9282, against 0.9033 for the TF-IDF baseline. RoBERTa takes about twice as long to train as DistilBERT.
 - The recurrent models score 2-5 points below the baseline, and bidirectionality does not help.
-- Negation is where DistilBERT stands out (0.73 against 0.53 for TF-IDF). Every model fails on most sarcastic sentences.
+- Negation is where the transformers separate from the rest (0.93 for RoBERTa and 0.80 for DistilBERT, against 0.53 for TF-IDF). Sarcasm is hard for every model; RoBERTa and TF-IDF both reach 0.60.
 - The hard set is small, so a single sentence moves a category score by 7-10 points. Category results are indicative only.
 
 ## Approach
@@ -39,7 +40,7 @@ Single run per model, seed 42, one T4 GPU. Raw numbers are in `results/`.
 - **Transformers:** `distilbert-base-uncased` and `roberta-base` fine-tuned with the Hugging Face `Trainer`.
 - **Hard set:** `data/hard_set.csv`, 50 sentences with a category column, evaluated for every model.
 
-Training settings of the reported run: RNNs with maximum length 400; DistilBERT with maximum length 256, 2 epochs, batch size 32 (`python src/train_bert.py --max-len 256 --epochs 2 --batch-size 32`).
+Training settings of the reported run: RNNs with maximum length 400 and the defaults of `train_rnn.py`; transformers with maximum length 512, 3 epochs, batch size 16, learning rate 2e-5 (the defaults of `train_bert.py`).
 
 ## Usage
 

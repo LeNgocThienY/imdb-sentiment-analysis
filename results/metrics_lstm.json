@@ -1,0 +1,8 @@
+{
+  "model": "lstm",
+  "test_loss": 0.2948017220020294,
+  "test_acc": 0.88264,
+  "test_f1": 0.8849772620354399,
+  "hard_acc": 0.58,
+  "train_seconds": 124.2
+}

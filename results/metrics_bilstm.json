@@ -1,0 +1,8 @@
+{
+  "model": "bilstm",
+  "test_loss": 0.3292207663536072,
+  "test_acc": 0.85936,
+  "test_f1": 0.8650287907869482,
+  "hard_acc": 0.72,
+  "train_seconds": 129.6
+}

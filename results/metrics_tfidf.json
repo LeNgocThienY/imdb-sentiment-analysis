@@ -1,0 +1,8 @@
+{
+  "model": "tfidf_logreg",
+  "val_acc": 0.9130522493443615,
+  "test_acc": 0.90332,
+  "test_f1": 0.9036936685659641,
+  "hard_acc": 0.74,
+  "train_seconds": 17.0
+}

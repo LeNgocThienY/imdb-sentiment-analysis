@@ -10,24 +10,25 @@ Phân loại nhị phân cảm xúc review phim IMDB. So sánh baseline TF-IDF, 
 | LSTM | 0,8826 | 0,8850 | 0,58 | 128 |
 | GRU | 0,8618 | 0,8661 | 0,60 | 79 |
 | BiLSTM | 0,8594 | 0,8650 | 0,72 | 128 |
-| DistilBERT | 0,9057 | 0,9064 | 0,74 | 538 |
+| DistilBERT | 0,9282 | 0,9286 | 0,76 | 1841 |
+| RoBERTa | **0,9539** | **0,9541** | **0,88** | 3641 |
 
 Độ chính xác trên bộ câu khó theo nhóm (số câu trong ngoặc):
 
-| Nhóm | TF-IDF | LSTM | GRU | BiLSTM | DistilBERT |
-|---|---|---|---|---|---|
-| Phủ định (15) | 0,53 | 0,40 | 0,47 | 0,53 | 0,73 |
-| Mỉa mai (10) | 0,60 | 0,40 | 0,50 | 0,70 | 0,40 |
-| Đối lập (10) | 0,80 | 0,50 | 0,40 | 0,70 | 0,70 |
-| Thường (15) | 1,00 | 0,93 | 0,93 | 0,93 | 1,00 |
+| Nhóm | TF-IDF | LSTM | GRU | BiLSTM | DistilBERT | RoBERTa |
+|---|---|---|---|---|---|---|
+| Phủ định (15) | 0,53 | 0,40 | 0,47 | 0,53 | 0,80 | 0,93 |
+| Mỉa mai (10) | 0,60 | 0,40 | 0,50 | 0,70 | 0,30 | 0,60 |
+| Đối lập (10) | 0,80 | 0,50 | 0,40 | 0,70 | 0,80 | 0,90 |
+| Thường (15) | 1,00 | 0,93 | 0,93 | 0,93 | 1,00 | 1,00 |
 
 Mỗi mô hình chạy một lần, seed 42, một GPU T4. Số liệu gốc nằm trong `results/`.
 
 ### Phân tích
 
-- DistilBERT và baseline TF-IDF gần nhau trên tập test (0,9057 và 0,9033), chênh lệch nằm trong biến động của một lần chạy.
+- Các Transformer fine-tune dẫn đầu rõ rệt trên tập test: RoBERTa đạt 0,9539 và DistilBERT 0,9282, so với 0,9033 của baseline TF-IDF. RoBERTa train lâu gấp khoảng hai lần DistilBERT.
 - Các mô hình hồi quy thấp hơn baseline 2-5 điểm, và hai chiều không cải thiện kết quả.
-- Phủ định là nhóm DistilBERT nổi bật (0,73 so với 0,53 của TF-IDF). Mọi mô hình đều sai phần lớn câu mỉa mai.
+- Phủ định là nhóm các Transformer tách biệt rõ (RoBERTa 0,93, DistilBERT 0,80, so với 0,53 của TF-IDF). Mỉa mai khó với mọi mô hình; RoBERTa và TF-IDF đều đạt 0,60.
 - Bộ câu khó nhỏ nên một câu làm lệch điểm nhóm 7-10 điểm. Kết quả theo nhóm chỉ mang tính tham khảo.
 
 ## Phương pháp
@@ -39,7 +40,7 @@ Mỗi mô hình chạy một lần, seed 42, một GPU T4. Số liệu gốc n�
 - **Transformer:** `distilbert-base-uncased` và `roberta-base`, fine-tune bằng `Trainer` của Hugging Face.
 - **Bộ câu khó:** `data/hard_set.csv`, 50 câu có cột nhóm, đánh giá cho mọi mô hình.
 
-Cấu hình của lần chạy đã báo cáo: RNN độ dài tối đa 400; DistilBERT độ dài tối đa 256, 2 epoch, batch 32 (`python src/train_bert.py --max-len 256 --epochs 2 --batch-size 32`).
+Cấu hình của lần chạy đã báo cáo: RNN độ dài tối đa 400 với các giá trị mặc định của `train_rnn.py`; Transformer độ dài tối đa 512, 3 epoch, batch 16, learning rate 2e-5 (mặc định của `train_bert.py`).
 
 ## Cách chạy
 

@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "outputs"
-ORDER = ["tfidf_logreg", "lstm", "gru", "bilstm", "bigru", "distilbert"]
+ORDER = ["tfidf_logreg", "lstm", "gru", "bilstm", "bigru", "distilbert", "roberta"]
 
 
 def main():

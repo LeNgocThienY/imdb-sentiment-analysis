@@ -13,7 +13,8 @@ MODELS = {
     "lstm": (lambda t: predict_rnn(t, "lstm"), "lstm.pt"),
     "gru": (lambda t: predict_rnn(t, "gru"), "gru.pt"),
     "bilstm": (lambda t: predict_rnn(t, "bilstm"), "bilstm.pt"),
-    "distilbert": (lambda t: predict_bert(t), "distilbert_final"),
+    "distilbert": (lambda t: predict_bert(t, "distilbert"), "distilbert_final"),
+    "roberta": (lambda t: predict_bert(t, "roberta"), "roberta_final"),
 }
 
 

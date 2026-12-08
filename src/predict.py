@@ -2,7 +2,7 @@
 
     python src/predict.py --model tfidf "I did not hate it"
     python src/predict.py --model bilstm "..."
-    python src/predict.py --model distilbert "..."
+    python src/predict.py --model distilbert "..."   # or roberta
 """
 import argparse
 from pathlib import Path
@@ -33,11 +33,11 @@ def predict_rnn(text, name):
     return float(torch.sigmoid(logit))
 
 
-def predict_bert(text):
+def predict_bert(text, name="distilbert"):
     import torch
     from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-    path = OUT / "distilbert_final"
+    path = OUT / f"{name}_final"
     tok = AutoTokenizer.from_pretrained(path)
     model = AutoModelForSequenceClassification.from_pretrained(path).eval()
     with torch.no_grad():
@@ -47,12 +47,16 @@ def predict_bert(text):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", choices=["tfidf", "lstm", "gru", "bilstm", "bigru", "distilbert"],
+    ap.add_argument("--model", choices=["tfidf", "lstm", "gru", "bilstm", "bigru", "distilbert", "roberta"],
                     default="tfidf")
     ap.add_argument("text")
     a = ap.parse_args()
-    p = {"tfidf": lambda: predict_tfidf(a.text),
-         "distilbert": lambda: predict_bert(a.text)}.get(a.model, lambda: predict_rnn(a.text, a.model))()
+    if a.model == "tfidf":
+        p = predict_tfidf(a.text)
+    elif a.model in ("distilbert", "roberta"):
+        p = predict_bert(a.text, a.model)
+    else:
+        p = predict_rnn(a.text, a.model)
     print(f"P(positive) = {p:.3f} -> {'positive' if p >= 0.5 else 'negative'}")
 
 

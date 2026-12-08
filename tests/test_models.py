@@ -9,11 +9,11 @@ def _batch():
 
 
 def test_output_shape_all_variants():
-    x, l = _batch()
+    x, lengths = _batch()
     for cell in ("lstm", "gru"):
         for bi in (False, True):
             m = SentimentRNN(20, cell, bi, emb_dim=8, hidden=8)
-            assert m(x, l).shape == (2,)
+            assert m(x, lengths).shape == (2,)
 
 
 def test_padding_does_not_change_output():

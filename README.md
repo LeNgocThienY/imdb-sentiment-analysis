@@ -4,7 +4,7 @@ Binary sentiment classification of IMDB movie reviews, comparing a TF-IDF baseli
 
 ## Results
 
-Test set: 25,000 reviews. Hard set: 50 hand-written sentences in `data/hard_set.csv`. Single run per model, seed 42, Kaggle T4 GPU.
+Test set: 25,000 reviews. Hard set: 50 hand-written sentences in `data/hard_set.csv`. Single run per model, seed 42, Kaggle T4 GPU. DistilBERT was trained with `--max-len 256 --epochs 2 --batch-size 32`; the current defaults of `train_bert.py` are `--max-len 512 --epochs 3 --batch-size 16`, so use the earlier flags to reproduce this table.
 
 | Model | Test acc | Test F1 | Hard-set acc | Train time (s) |
 |---|---|---|---|---|
@@ -35,7 +35,7 @@ Raw tables: `results/`. `python src/compare.py` and `python src/analyze_errors.p
 
 ### First version vs. this version
 
-The first version (three Colab notebooks) reached 79.2 % (LSTM), 77.9 % (BiGRU) and 76.8 % (BiLSTM) on the same 25,000-review test set. The rewrite reaches 88.3 % (LSTM), 86.2 % (GRU) and 85.9 % (BiLSTM). Changes made together (no per-change ablation was run, so the gain cannot be attributed to one of them):
+The first version (three Colab notebooks, kept in `legacy/`) reached 79.2 % (LSTM), 77.9 % (BiGRU) and 76.8 % (BiLSTM) on the same 25,000-review test set. The rewrite reaches 88.3 % (LSTM), 86.2 % (GRU) and 85.9 % (BiLSTM). Changes made together (no per-change ablation was run, so the gain cannot be attributed to one of them):
 
 | Problem in the first version | Change |
 |---|---|
@@ -65,7 +65,8 @@ python src/baseline.py                          # TF-IDF + LogReg
 python src/train_rnn.py --cell lstm             # LSTM
 python src/train_rnn.py --cell gru              # GRU
 python src/train_rnn.py --cell lstm --bidirectional
-python src/train_bert.py --epochs 2             # DistilBERT, GPU recommended
+python src/train_bert.py --model distilbert     # DistilBERT, GPU recommended
+python src/train_bert.py --model roberta        # RoBERTa-base
 python src/compare.py
 python src/analyze_errors.py
 
@@ -88,6 +89,7 @@ src/
   predict.py         single-review inference
   compare.py         results table
   analyze_errors.py  per-sentence / per-category hard-set report
+legacy/               original Colab notebooks
 data/hard_set.csv    hand-written evaluation sentences (with category)
 notebooks/kaggle_train.ipynb  training on Kaggle
 results/             metrics from the reported run

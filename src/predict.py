@@ -47,8 +47,8 @@ def predict_bert(text, name="distilbert"):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", choices=["tfidf", "lstm", "gru", "bilstm", "bigru", "distilbert", "roberta"],
-                    default="tfidf")
+    models = ["tfidf", "lstm", "gru", "bilstm", "bigru", "distilbert", "roberta"]
+    ap.add_argument("--model", choices=models, default="tfidf")
     ap.add_argument("text")
     a = ap.parse_args()
     if a.model == "tfidf":

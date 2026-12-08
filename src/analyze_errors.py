@@ -25,7 +25,8 @@ def main():
         if not (OUT / artifact).exists():
             continue
         hard[name] = [fn(t) for t in hard["text"]]
-        acc[name] = ((hard[name] >= 0.5).astype(int) == hard["label"]).groupby(hard["category"]).mean()
+        correct = (hard[name] >= 0.5).astype(int) == hard["label"]
+        acc[name] = correct.groupby(hard["category"]).mean()
         acc[name]["all"] = ((hard[name] >= 0.5).astype(int) == hard["label"]).mean()
     hard.to_csv(OUT / "hard_set_predictions.csv", index=False)
     table = pd.DataFrame(acc).round(2)

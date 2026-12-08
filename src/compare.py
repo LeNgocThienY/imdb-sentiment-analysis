@@ -11,7 +11,10 @@ def main():
     for f in OUT.glob("metrics_*.json"):
         d = json.loads(f.read_text())
         rows[d["model"]] = d
-    lines = ["| Model | Test acc | Test F1 | Hard-set acc | Train time (s) |", "|---|---|---|---|---|"]
+    lines = [
+        "| Model | Test acc | Test F1 | Hard-set acc | Train time (s) |",
+        "|---|---|---|---|---|",
+    ]
     for m in ORDER:
         if m in rows:
             d = rows[m]

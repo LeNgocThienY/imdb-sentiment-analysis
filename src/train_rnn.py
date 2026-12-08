@@ -59,8 +59,8 @@ def collate(batch):
 def evaluate(model, loader, device, loss_fn):
     model.eval()
     losses, preds, labels = [], [], []
-    for x, l, y in loader:
-        out = model(x.to(device), l)
+    for x, lengths, y in loader:
+        out = model(x.to(device), lengths)
         losses.append(loss_fn(out, y.to(device)).item() * len(y))
         preds += (out > 0).int().cpu().tolist()
         labels += y.int().tolist()
@@ -89,8 +89,11 @@ def main():
     if args.limit:
         train, val, test = train[: args.limit], val[: args.limit // 4], test[: args.limit // 4]
     vocab = build_vocab(train["text"])
-    mk = lambda df, sh: DataLoader(ReviewDS(df, vocab, args.max_len), args.batch_size,
-                                   shuffle=sh, collate_fn=collate)
+
+    def mk(df, shuffle):
+        return DataLoader(ReviewDS(df, vocab, args.max_len), args.batch_size,
+                          shuffle=shuffle, collate_fn=collate)
+
     tl, vl, el = mk(train, True), mk(val, False), mk(test, False)
 
     model = SentimentRNN(len(vocab), args.cell, args.bidirectional).to(device)
@@ -100,9 +103,9 @@ def main():
 
     for ep in range(1, args.epochs + 1):
         model.train()
-        for x, l, y in tl:
+        for x, lengths, y in tl:
             opt.zero_grad()
-            loss_fn(model(x.to(device), l), y.to(device)).backward()
+            loss_fn(model(x.to(device), lengths), y.to(device)).backward()
             nn.utils.clip_grad_norm_(model.parameters(), 5.0)
             opt.step()
         vloss, vp, vy = evaluate(model, vl, device, loss_fn)

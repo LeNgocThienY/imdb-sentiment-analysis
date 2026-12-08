@@ -4,7 +4,7 @@ Phân loại nhị phân cảm xúc (tích cực / tiêu cực) của review phi
 
 ## Kết quả
 
-Tập test: 25.000 review. Bộ câu khó: 50 câu viết tay trong `data/hard_set.csv`. Mỗi mô hình chạy một lần, seed 42, GPU T4 trên Kaggle.
+Tập test: 25.000 review. Bộ câu khó: 50 câu viết tay trong `data/hard_set.csv`. Mỗi mô hình chạy một lần, seed 42, GPU T4 trên Kaggle. DistilBERT được train với `--max-len 256 --epochs 2 --batch-size 32`; mặc định hiện tại của `train_bert.py` là `--max-len 512 --epochs 3 --batch-size 16`, nên dùng cấu hình cũ để tái tạo bảng này.
 
 | Mô hình | Acc test | F1 test | Acc bộ câu khó | Thời gian train (s) |
 |---|---|---|---|---|
@@ -32,7 +32,7 @@ Tập test: 25.000 review. Bộ câu khó: 50 câu viết tay trong `data/hard_s
 
 ### Bản đầu tiên và bản hiện tại
 
-Bản đầu (3 notebook Colab) đạt 79,2 % (LSTM), 77,9 % (BiGRU), 76,8 % (BiLSTM) trên cùng tập test 25.000 review. Bản viết lại đạt 88,3 % (LSTM), 86,2 % (GRU), 85,9 % (BiLSTM). Các thay đổi được làm đồng thời nên không tách được đóng góp của từng thay đổi:
+Bản đầu (3 notebook Colab, lưu trong `legacy/`) đạt 79,2 % (LSTM), 77,9 % (BiGRU), 76,8 % (BiLSTM) trên cùng tập test 25.000 review. Bản viết lại đạt 88,3 % (LSTM), 86,2 % (GRU), 85,9 % (BiLSTM). Các thay đổi được làm đồng thời nên không tách được đóng góp của từng thay đổi:
 
 - Giữ lại từ phủ định thay vì lọc stopword của NLTK.
 - Dùng packed sequence và pooling có mask thay vì lấy hidden state cuối sau padding.
@@ -56,7 +56,8 @@ python src/baseline.py
 python src/train_rnn.py --cell lstm
 python src/train_rnn.py --cell gru
 python src/train_rnn.py --cell lstm --bidirectional
-python src/train_bert.py --epochs 2      # nên dùng GPU
+python src/train_bert.py --model distilbert   # nên dùng GPU
+python src/train_bert.py --model roberta
 python src/compare.py
 python src/analyze_errors.py
 pytest
